@@ -1,0 +1,16 @@
+{{- if .Values.mosquitto.enabled }}
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: {{ .Values.mosquitto.name }}-config
+  labels:
+    {{- include "mosquitto.labels" . | nindent 4 }}
+data:
+  mosquitto.conf: |
+    listener {{ .Values.mosquitto.port }}
+    allow_anonymous false
+    password_file /mosquitto/auth/passwd
+    persistence true
+    persistence_location /mosquitto/data/
+    log_dest stdout
+{{- end }}

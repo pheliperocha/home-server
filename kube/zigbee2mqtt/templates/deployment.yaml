@@ -1,0 +1,130 @@
+{{- if .Values.zigbee2mqtt.enabled }}
+{{- $secret := .Values.zigbee2mqtt.secretName }}
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ .Values.zigbee2mqtt.name }}
+  labels:
+    {{- include "zigbee2mqtt.labels" . | nindent 4 }}
+spec:
+  replicas: 1
+  # Never two instances on the same radio.
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      {{- include "zigbee2mqtt.selectorLabels" . | nindent 6 }}
+  template:
+    metadata:
+      labels:
+        {{- include "zigbee2mqtt.selectorLabels" . | nindent 8 }}
+      annotations:
+        checksum/config: {{ include (print $.Template.BasePath "/configmap.yaml") . | sha256sum }}
+    spec:
+      initContainers:
+        - name: seed-config
+          image: busybox:1.37
+          command: ["sh", "-c", "[ -f /app/data/configuration.yaml ] || cp /seed/configuration.yaml /app/data/configuration.yaml"]
+          volumeMounts:
+            - name: seed
+              mountPath: /seed
+            - name: data
+              mountPath: /app/data
+      containers:
+        - name: {{ .Values.zigbee2mqtt.name }}
+          image: {{ .Values.zigbee2mqtt.image | quote }}
+          imagePullPolicy: IfNotPresent
+          ports:
+            - name: http
+              containerPort: {{ .Values.zigbee2mqtt.port }}
+              protocol: TCP
+          env:
+            - name: TZ
+              value: America/Sao_Paulo
+            - name: ZIGBEE2MQTT_CONFIG_MQTT_SERVER
+              value: "mqtt://{{ .Values.mosquitto.name }}-service:{{ .Values.mosquitto.port }}"
+            - name: ZIGBEE2MQTT_CONFIG_MQTT_BASE_TOPIC
+              value: zigbee2mqtt
+            - name: ZIGBEE2MQTT_CONFIG_MQTT_USER
+              value: zigbee2mqtt
+            - name: ZIGBEE2MQTT_CONFIG_MQTT_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: {{ $secret }}
+                  key: MQTT_ZIGBEE2MQTT_PASSWORD
+            - name: ZIGBEE2MQTT_CONFIG_SERIAL_PORT
+              value: {{ .Values.zigbee2mqtt.serial.port | quote }}
+            - name: ZIGBEE2MQTT_CONFIG_SERIAL_ADAPTER
+              value: {{ .Values.zigbee2mqtt.serial.adapter | quote }}
+            - name: ZIGBEE2MQTT_CONFIG_SERIAL_BAUDRATE
+              value: {{ .Values.zigbee2mqtt.serial.baudrate | quote }}
+            - name: ZIGBEE2MQTT_CONFIG_FRONTEND_PORT
+              value: {{ .Values.zigbee2mqtt.port | quote }}
+            - name: ZIGBEE2MQTT_CONFIG_FRONTEND_AUTH_TOKEN
+              valueFrom:
+                secretKeyRef:
+                  name: {{ $secret }}
+                  key: FRONTEND_AUTH_TOKEN
+            - name: ZIGBEE2MQTT_CONFIG_HOMEASSISTANT_ENABLED
+              value: "true"
+            - name: ZIGBEE2MQTT_CONFIG_ADVANCED_CHANNEL
+              value: {{ .Values.zigbee2mqtt.channel | quote }}
+            - name: ZIGBEE2MQTT_CONFIG_ADVANCED_TRANSMIT_POWER
+              value: {{ .Values.zigbee2mqtt.transmitPower | quote }}
+            - name: ZIGBEE2MQTT_CONFIG_ADVANCED_LOG_LEVEL
+              value: {{ .Values.zigbee2mqtt.logLevel | quote }}
+            - name: ZIGBEE2MQTT_CONFIG_ADVANCED_ENABLE_EXTERNAL_JS
+              value: "true"
+            # Must match the network the radio already runs, or every device has to pair again.
+            - name: ZIGBEE2MQTT_CONFIG_ADVANCED_NETWORK_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: {{ $secret }}
+                  key: NETWORK_KEY
+            - name: ZIGBEE2MQTT_CONFIG_ADVANCED_PAN_ID
+              valueFrom:
+                secretKeyRef:
+                  name: {{ $secret }}
+                  key: PAN_ID
+            - name: ZIGBEE2MQTT_CONFIG_ADVANCED_EXT_PAN_ID
+              valueFrom:
+                secretKeyRef:
+                  name: {{ $secret }}
+                  key: EXT_PAN_ID
+          livenessProbe:
+            httpGet:
+              path: /
+              port: http
+            initialDelaySeconds: 60
+            periodSeconds: 60
+            failureThreshold: 5
+            timeoutSeconds: 10
+          readinessProbe:
+            httpGet:
+              path: /
+              port: http
+            initialDelaySeconds: 20
+            periodSeconds: 30
+            failureThreshold: 5
+            timeoutSeconds: 10
+          resources:
+            requests:
+              cpu: 50m
+              memory: 128Mi
+            limits:
+              memory: 512Mi
+          volumeMounts:
+            - name: data
+              mountPath: /app/data
+            - name: seed
+              mountPath: /app/data/external_converters/fortezza_fze01bk.mjs
+              subPath: fortezza_fze01bk.mjs
+              readOnly: true
+      volumes:
+        - name: seed
+          configMap:
+            name: {{ .Values.zigbee2mqtt.name }}-config
+        - name: data
+          persistentVolumeClaim:
+            claimName: {{ .Values.zigbee2mqtt.name }}-pv-claim
+{{- end }}

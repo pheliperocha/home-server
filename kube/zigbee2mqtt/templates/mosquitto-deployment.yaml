@@ -1,0 +1,91 @@
+{{- if .Values.mosquitto.enabled }}
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ .Values.mosquitto.name }}
+  labels:
+    {{- include "mosquitto.labels" . | nindent 4 }}
+spec:
+  replicas: 1
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      {{- include "mosquitto.selectorLabels" . | nindent 6 }}
+  template:
+    metadata:
+      labels:
+        {{- include "mosquitto.selectorLabels" . | nindent 8 }}
+      annotations:
+        checksum/config: {{ include (print $.Template.BasePath "/mosquitto-configmap.yaml") . | sha256sum }}
+    spec:
+      initContainers:
+        # Builds the password file from the Secret, so no hash is kept in the repo.
+        - name: passwd
+          image: {{ .Values.mosquitto.image | quote }}
+          command:
+            - sh
+            - -c
+            - |
+              set -e
+              mosquitto_passwd -c -b /mosquitto/auth/passwd zigbee2mqtt "$MQTT_ZIGBEE2MQTT_PASSWORD"
+              mosquitto_passwd -b /mosquitto/auth/passwd homeassistant "$MQTT_HOMEASSISTANT_PASSWORD"
+              chown mosquitto:mosquitto /mosquitto/auth/passwd
+              chmod 0700 /mosquitto/auth/passwd
+          env:
+            - name: MQTT_ZIGBEE2MQTT_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: {{ .Values.zigbee2mqtt.secretName }}
+                  key: MQTT_ZIGBEE2MQTT_PASSWORD
+            - name: MQTT_HOMEASSISTANT_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: {{ .Values.zigbee2mqtt.secretName }}
+                  key: MQTT_HOMEASSISTANT_PASSWORD
+          volumeMounts:
+            - name: auth
+              mountPath: /mosquitto/auth
+      containers:
+        - name: {{ .Values.mosquitto.name }}
+          image: {{ .Values.mosquitto.image | quote }}
+          imagePullPolicy: IfNotPresent
+          ports:
+            - name: mqtt
+              containerPort: {{ .Values.mosquitto.port }}
+              protocol: TCP
+          livenessProbe:
+            tcpSocket:
+              port: mqtt
+            initialDelaySeconds: 10
+            periodSeconds: 60
+          readinessProbe:
+            tcpSocket:
+              port: mqtt
+            initialDelaySeconds: 5
+            periodSeconds: 30
+          resources:
+            requests:
+              cpu: 10m
+              memory: 16Mi
+            limits:
+              memory: 128Mi
+          volumeMounts:
+            - name: config
+              mountPath: /mosquitto/config/mosquitto.conf
+              subPath: mosquitto.conf
+              readOnly: true
+            - name: auth
+              mountPath: /mosquitto/auth
+            - name: data
+              mountPath: /mosquitto/data
+      volumes:
+        - name: config
+          configMap:
+            name: {{ .Values.mosquitto.name }}-config
+        - name: auth
+          emptyDir: {}
+        - name: data
+          persistentVolumeClaim:
+            claimName: {{ .Values.mosquitto.name }}-pv-claim
+{{- end }}

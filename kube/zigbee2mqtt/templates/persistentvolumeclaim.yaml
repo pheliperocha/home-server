@@ -1,0 +1,14 @@
+{{- if .Values.zigbee2mqtt.enabled }}
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: {{ .Values.zigbee2mqtt.name }}-pv-claim
+  labels:
+    {{- include "zigbee2mqtt.labels" . | nindent 4 }}
+spec:
+  accessModes:
+    - ReadWriteOnce
+  resources:
+    requests:
+      storage: {{ .Values.zigbee2mqtt.storage }}
+{{- end }}

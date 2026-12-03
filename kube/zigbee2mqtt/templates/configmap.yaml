@@ -1,0 +1,21 @@
+{{- if .Values.zigbee2mqtt.enabled }}
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: {{ .Values.zigbee2mqtt.name }}-config
+  labels:
+    {{- include "zigbee2mqtt.labels" . | nindent 4 }}
+data:
+  # Seeded once into the data volume; Zigbee2MQTT owns the file afterwards.
+  # Everything that matters is set through ZIGBEE2MQTT_CONFIG_* env vars in the deployment.
+  configuration.yaml: |
+    homeassistant:
+      enabled: true
+    frontend:
+      enabled: true
+    permit_join: false
+    advanced:
+      enable_external_js: true
+  fortezza_fze01bk.mjs: |
+{{ .Files.Get "files/fortezza_fze01bk.mjs" | indent 4 }}
+{{- end }}

@@ -1,0 +1,18 @@
+{{- if .Values.mosquitto.enabled }}
+# Cluster only. Home Assistant connects to mosquitto-service.{{ .Release.Namespace }}.svc.cluster.local.
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ .Values.mosquitto.name }}-service
+  labels:
+    {{- include "mosquitto.labels" . | nindent 4 }}
+spec:
+  type: ClusterIP
+  ports:
+    - port: {{ .Values.mosquitto.port }}
+      targetPort: mqtt
+      protocol: TCP
+      name: mqtt
+  selector:
+    {{- include "mosquitto.selectorLabels" . | nindent 4 }}
+{{- end }}
