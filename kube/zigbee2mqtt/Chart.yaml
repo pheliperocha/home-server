@@ -1,0 +1,12 @@
+apiVersion: v2
+name: zigbee2mqtt
+description: Zigbee2MQTT with its Mosquitto broker, using the ZB-GW03 network coordinator
+type: application
+version: 1.0.0
+appVersion: "2.14.4"
+sources:
+  - https://github.com/pheliperocha/home-server
+  - https://github.com/pheliperocha/home-server/tree/main/kube/zigbee2mqtt
+maintainers:
+  - name: Phelipe Rocha
+    url: https://pheliperocha.com

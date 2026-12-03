@@ -1,0 +1,17 @@
+{{- if .Values.zigbee2mqtt.enabled }}
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ .Values.zigbee2mqtt.name }}-service
+  labels:
+    {{- include "zigbee2mqtt.labels" . | nindent 4 }}
+spec:
+  type: ClusterIP
+  ports:
+    - port: {{ .Values.zigbee2mqtt.port }}
+      targetPort: http
+      protocol: TCP
+      name: http
+  selector:
+    {{- include "zigbee2mqtt.selectorLabels" . | nindent 4 }}
+{{- end }}

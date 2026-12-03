@@ -1,0 +1,27 @@
+zigbee2mqtt:
+  enabled: true
+  name: zigbee2mqtt
+  image: koenkk/zigbee2mqtt:2.14.4
+  port: 8080
+  # Created by hand, never committed. See docs/zigbee2mqtt.md.
+  secretName: zigbee2mqtt-secrets
+  # ZB-GW03 (Tasmota zbbrdgpro build, TCP bridge) with EmberZNet 7.4.5 on its radio.
+  serial:
+    port: tcp://10.0.0.248:8888
+    adapter: ember
+    baudrate: 115200
+  channel: 15
+  transmitPower: 20
+  logLevel: info
+  storage: 1Gi
+  ingress:
+    enabled: true
+    localHostname: zigbee2mqtt.home.pheliperocha.com
+  scheduleBackup: true
+
+mosquitto:
+  enabled: true
+  name: mosquitto
+  image: eclipse-mosquitto:2
+  port: 1883
+  storage: 100Mi

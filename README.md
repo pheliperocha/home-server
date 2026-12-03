@@ -76,6 +76,7 @@ This is a production-ready Kubernetes-based home server that automates deploymen
 |------|---------|-------------|
 | ![Home Assistant](https://img.shields.io/badge/home%20assistant-%2341BDF5.svg?style=for-the-badge&logo=home-assistant&logoColor=white) | **[Home Assistant](https://www.home-assistant.io/)** | Home automation platform |
 | ![Node-RED](https://img.shields.io/badge/Node--RED-%238F0000.svg?style=for-the-badge&logo=node-red&logoColor=white) | **[Node-RED](https://nodered.org/)** | Visual programming for IoT workflows |
+| ![Zigbee2MQTT](https://img.shields.io/badge/Zigbee2MQTT-FFC135?style=for-the-badge&logo=zigbee&logoColor=black) | **[Zigbee2MQTT](https://www.zigbee2mqtt.io/)** | Zigbee devices (door lock) over MQTT, with a Mosquitto broker |
 | ![Pi-hole](https://img.shields.io/badge/Pi--hole-96060C?style=for-the-badge&logo=pi-hole&logoColor=white) | **[Pi-hole](https://pi-hole.net/)** | DNS filtering and ad blocking |
 | ![qBittorrent](https://img.shields.io/badge/qbittorrent-%232f3f4a.svg?style=for-the-badge&logo=qbittorrent&logoColor=white) | **[qBittorrent](https://www.qbittorrent.org/)** | Torrent client with web interface |
 | ![Ntfy](https://img.shields.io/badge/Ntfy-338BA8?style=for-the-badge&logo=bell&logoColor=white) | **[Ntfy](https://ntfy.sh/)** | Push notification service |
